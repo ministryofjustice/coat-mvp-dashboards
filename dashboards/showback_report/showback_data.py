@@ -41,7 +41,7 @@ class MissingColumnsError(ValueError):
         super().__init__(f"CSV is missing columns: {', '.join(missing)}")
 
 
-def read_hosting_csv(source) -> pd.DataFrame:
+def read_showback_csv(source) -> pd.DataFrame:
     """Read the CSV from a path or file-like object, with fixed column types.
 
     Raises MissingColumnsError if expected columns are absent, and ValueError

@@ -6,8 +6,8 @@ import numpy as np
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from hosting_data import read_hosting_csv
-from hosting_report import tagging_coverage
+from showback_data import read_showback_csv
+from showback_figures import tagging_coverage
 
 
 ROOT = Path(__file__).parent
@@ -32,10 +32,10 @@ import io
 import runpy
 from unittest.mock import patch
 import streamlit as st
-from hosting_data import read_hosting_csv
+from showback_data import read_showback_csv
 
 st.cache_data.clear()
-source = read_hosting_csv({str(SAMPLE)!r})
+source = read_showback_csv({str(SAMPLE)!r})
 {transform}
 uploaded_file = io.BytesIO(source.to_csv(index=False).encode('utf-8'))
 uploaded_file.name = 'sample_hosting.csv'
@@ -53,7 +53,7 @@ with patch('config.APP_ENV', None), patch('local_data_input.manual_file_upload',
 
 def test_month_selection_without_data_details(app_factory):
     app = app_factory()
-    source = read_hosting_csv(SAMPLE)
+    source = read_showback_csv(SAMPLE)
     assert app.selectbox(key="billing_month").value == "2026-09"
     assert not any(item.label == "Data details" for item in app.expander)
     assert not any("Source file:" in item.value for item in app.markdown)
@@ -66,7 +66,7 @@ def test_month_selection_without_data_details(app_factory):
 
 def test_account_namespace_filters_and_recovery(app_factory):
     app = app_factory()
-    source = read_hosting_csv(SAMPLE)
+    source = read_showback_csv(SAMPLE)
     view = source[source.billing_period == "2026-09"]
     account = view.iloc[0].account_name
     app.multiselect(key="account_filter").set_value([account]).run()
@@ -260,7 +260,7 @@ def test_chart_types_are_diversified(app_factory):
     app = app_factory()
     traces = chart_traces(app)
     assert [trace["type"] for trace in traces] == ["scatter"] + ["indicator"] * 5 + ["bar", "pie"]
-    source = read_hosting_csv(SAMPLE)
+    source = read_showback_csv(SAMPLE)
     coverage = tagging_coverage(source[source.billing_period == "2026-09"])
     dials = traces[1:6]
     assert [dial["title"]["text"] for dial in dials] == coverage.tag.tolist()

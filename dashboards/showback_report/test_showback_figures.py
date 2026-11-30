@@ -1,12 +1,12 @@
-"""Tests for hosting_report.py, using sample_hosting.csv. Run from showback_report/: python -m pytest"""
+"""Tests for showback_figures.py, using sample_hosting.csv. Run from showback_report/: python -m pytest"""
 
 from pathlib import Path
 
 import pandas as pd
 import pytest
 
-from hosting_data import read_hosting_csv
-from hosting_report import (
+from showback_data import read_showback_csv
+from showback_figures import (
     ALL_BUSINESS_UNITS,
     ALL_SERVICE_AREAS,
     filter_history,
@@ -33,7 +33,7 @@ SAMPLE = Path(__file__).parent / "sample_hosting.csv"
 
 @pytest.fixture
 def df():
-    return read_hosting_csv(SAMPLE)
+    return read_showback_csv(SAMPLE)
 
 
 def test_latest_month(df):

@@ -1,6 +1,6 @@
 """Monthly and historical figures for the Hosting showback page.
 
-Input is the DataFrame from hosting_data.read_hosting_csv. No Streamlit here,
+Input is the DataFrame from showback_data.read_showback_csv. No Streamlit here,
 so the tests run with plain pytest.
 """
 
