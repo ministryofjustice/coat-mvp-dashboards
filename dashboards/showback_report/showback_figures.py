@@ -20,17 +20,17 @@ TAG_COLUMNS = [
     ("is_production", "tagged_is_production_usage_cost_usd"),
 ]
 
-# Same product-to-category list as showback_scope.html section 7.
 _EXACT = {
     "Compute": [
         "Amazon Elastic Compute Cloud", "Amazon Elastic Container Service",
         "Amazon Elastic Container Service for Kubernetes", "AWS Lambda",
         "Amazon EC2 Container Registry (ECR)",
+        "Red Hat Enterprise Linux 6 Extended Life Cycle Support (ELS)",
     ],
     "End-user computing": ["Amazon WorkSpaces", "Amazon WorkSpaces Web", "Amazon WorkSpaces Applications"],
     "Storage": [
         "Amazon Simple Storage Service", "AWS Backup", "Amazon Elastic File System",
-        "Amazon FSx", "AWS Transfer Family",
+        "Amazon FSx", "AWS Transfer Family", "Amazon Glacier",
     ],
     "Database": [
         "Amazon Relational Database Service", "Amazon OpenSearch Service", "Amazon ElastiCache",
@@ -40,21 +40,32 @@ _EXACT = {
     "Networking": [
         "Amazon Virtual Private Cloud", "AWS Network Firewall", "Elastic Load Balancing",
         "Amazon Route 53", "AWS Direct Connect", "Amazon CloudFront",
+        "Amazon API Gateway", "AWS Data Transfer",
     ],
     "Security & governance": [
         "AWS CloudTrail", "Amazon GuardDuty", "AWS Config", "AWS Key Management Service",
         "Amazon Inspector", "Amazon Detective", "AWS Security Hub", "AWS Shield", "AWS WAF",
         "AWS Secrets Manager", "AWS Certificate Manager", "AWS Directory Service", "Amazon Cognito",
+        "AWS Identity and Access Management Access Analyzer", "Amazon Macie", "AWS Payment Cryptography",
     ],
     "Monitoring & management": [
         "AmazonCloudWatch", "Amazon Managed Service for Prometheus", "AWS X-Ray", "AWS Systems Manager",
+        "AWS Cost Explorer", "AWS Service Catalog", "AWS CloudShell", "AWS CloudFormation", "CodeBuild",
     ],
     "Analytics & data": [
         "AWS Glue", "Amazon Athena", "Amazon QuickSight",
         "Amazon Managed Workflows for Apache Airflow", "Amazon Kinesis",
     ],
-    "AI & ML": ["Amazon SageMaker", "Amazon Kendra"],
-    "Integration & messaging": ["Amazon MQ", "Amazon Simple Queue Service", "Amazon Simple Notification Service"],
+    "AI & ML": [
+        "Amazon SageMaker", "Amazon Kendra",
+        "Amazon Transcribe", "Amazon Comprehend", "Amazon Translate", "Amazon Rekognition",
+        "Amazon DevOps Guru", "AWS Transform", "Kiro",
+    ],
+    "Integration & messaging": [
+        "Amazon MQ", "Amazon Simple Queue Service", "Amazon Simple Notification Service",
+        "CloudWatch Events", "Amazon Simple Email Service", "AWS Step Functions",
+        "Amazon Simple Workflow Service",
+    ],
 }
 _EXACT_LOOKUP = {name: category for category, names in _EXACT.items() for name in names}
 
@@ -64,6 +75,7 @@ _CATEGORY_ORDER = [
     "Monitoring & management", "Analytics & data", "AI & ML", "Support", "Integration & messaging",
 ]
 _CONTAINS = {"Networking": "NetScaler", "Monitoring & management": "Grafana", "AI & ML": "Bedrock"}
+_STARTS_WITH = {"Database": "Amazon RDS", "Analytics & data": "Amazon Kinesis", "Support": "AWS Support"}
 
 
 def service_type(product_name: str) -> str:
@@ -73,7 +85,7 @@ def service_type(product_name: str) -> str:
             return category
         if category in _CONTAINS and _CONTAINS[category] in name:
             return category
-        if category == "Support" and name.startswith("AWS Support"):
+        if category in _STARTS_WITH and name.startswith(_STARTS_WITH[category]):
             return category
     return "Other"
 
