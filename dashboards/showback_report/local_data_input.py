@@ -1,7 +1,7 @@
 import streamlit as st
 
 from config import DASHBOARD_NAME
-from hosting_data import EXPECTED_COLUMNS
+from showback_data import EXPECTED_COLUMNS
 from render_html import render_footer
 
 def manual_file_upload():

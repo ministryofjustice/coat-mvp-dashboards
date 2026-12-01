@@ -1,12 +1,12 @@
-"""Tests for hosting_report.py, using sample_hosting.csv. Run from showback_report/: python -m pytest"""
+"""Tests for showback_figures.py, using sample_hosting.csv. Run from showback_report/: python -m pytest"""
 
 from pathlib import Path
 
 import pandas as pd
 import pytest
 
-from hosting_data import read_hosting_csv
-from hosting_report import (
+from showback_data import read_showback_csv
+from showback_figures import (
     ALL_BUSINESS_UNITS,
     ALL_SERVICE_AREAS,
     filter_history,
@@ -33,7 +33,7 @@ SAMPLE = Path(__file__).parent / "sample_hosting.csv"
 
 @pytest.fixture
 def df():
-    return read_hosting_csv(SAMPLE)
+    return read_showback_csv(SAMPLE)
 
 
 def test_latest_month(df):
@@ -140,6 +140,43 @@ def test_service_type_mapping():
     assert service_type("AWS Support (Business)") == "Support"
     assert service_type("Something New") == "Other"
     assert service_type("") == "Other"
+
+
+@pytest.mark.parametrize("product_name, expected", [
+    ("Amazon RDS Optimize CPU License Included Third Party Fees", "Database"),
+    ("Amazon Kinesis Firehose", "Analytics & data"),
+    ("AWS Support (Enterprise)", "Support"),
+    ("Claude Opus 4.8 (Amazon Bedrock Edition)", "AI & ML"),
+    ("Grafana Enterprise on Amazon Managed Grafana", "Monitoring & management"),
+    ("Red Hat Enterprise Linux 6 Extended Life Cycle Support (ELS)", "Compute"),
+    ("Amazon Glacier", "Storage"),
+    ("Amazon API Gateway", "Networking"),
+    ("AWS Data Transfer", "Networking"),
+    ("AWS Identity and Access Management Access Analyzer", "Security & governance"),
+    ("Amazon Macie", "Security & governance"),
+    ("AWS Payment Cryptography", "Security & governance"),
+    ("AWS Cost Explorer", "Monitoring & management"),
+    ("AWS Service Catalog", "Monitoring & management"),
+    ("AWS CloudShell", "Monitoring & management"),
+    ("AWS CloudFormation", "Monitoring & management"),
+    ("CodeBuild", "Monitoring & management"),
+    ("Amazon Transcribe", "AI & ML"),
+    ("Amazon Comprehend", "AI & ML"),
+    ("Amazon Translate", "AI & ML"),
+    ("Amazon Rekognition", "AI & ML"),
+    ("Amazon DevOps Guru", "AI & ML"),
+    ("AWS Transform", "AI & ML"),
+    ("Kiro", "AI & ML"),
+    ("CloudWatch Events", "Integration & messaging"),
+    ("Amazon Simple Email Service", "Integration & messaging"),
+    ("AWS Step Functions", "Integration & messaging"),
+    ("Amazon Simple Workflow Service", "Integration & messaging"),
+    ("Amazon Location Service", "Other"),
+    ("AWS HealthImaging", "Other"),
+    ("AWS IoT", "Other"),
+])
+def test_service_type_prod_product_names(product_name, expected):
+    assert service_type(product_name) == expected
 
 
 def test_monthly_spend_preserves_missing_months_and_zero():

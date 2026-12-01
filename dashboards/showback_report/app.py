@@ -7,10 +7,10 @@ from redis.exceptions import RedisError
 import pandas as pd
 
 from services.redis_service import RedisReadService, CacheUnavailable
-from hosting_data import MissingColumnsError, read_hosting_csv
+from showback_data import MissingColumnsError, read_showback_csv
 from auth import require_entra_login
 from config import APP_ENV, DASHBOARD_NAME, ATHENA_DATABASE, ATHENA_QUERY
-from hosting_report import (
+from showback_figures import (
     ALL_BUSINESS_UNITS,
     ALL_SERVICE_AREAS,
     filter_history,
@@ -53,7 +53,7 @@ st.caption(
 
 @st.cache_data
 def load_hosting_csv(uploaded_file):
-    return read_hosting_csv(uploaded_file)
+    return read_showback_csv(uploaded_file)
 
 df = pd.DataFrame()
 
