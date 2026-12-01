@@ -27,7 +27,7 @@ env:
 
   ATHENA_CACHE_TTL_SECONDS: "3024000"
   ATHENA_CACHE_MAX_PARQUET_BYTES: "67108864"
-  ATHENA_CACHE_DATABASE: "cloud_optimisation_derived_dev_dbt.fct_monthly_showback_cost"
+  ATHENA_CACHE_DATABASE: "cloud_optimisation_derived.fct_monthly_showback_cost"
   ATHENA_CACHE_QUERY: | 
     select
       billing_period,
@@ -47,7 +47,7 @@ env:
       tagged_is_production_usage_cost_usd,
       tagged_environment_name_usage_cost_usd,
       tagged_namespace_usage_cost_usd
-    from cloud_optimisation_derived_dev_dbt.fct_monthly_showback_cost
+    from cloud_optimisation_derived.fct_monthly_showback_cost
     where cost_category_service_area = 'Hosting'
     and billing_period <= date_format(date_add('month', -1, current_date), '%Y-%m')
     order by billing_period, business_unit, account_name;
