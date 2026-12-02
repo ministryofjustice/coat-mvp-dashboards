@@ -1,6 +1,13 @@
 app:
   ingress:
     primaryHost: "coat-mvp-dashboards-dev.cloud-platform.service.justice.gov.uk"
+    className: modsec-non-prod
+    # DetectionOnly logs rule matches and does not block. SecAuditEngine On is
+    # required so those matches are written to the ModSecurity OpenSearch logs.
+    modsecurity:
+      enabled: true
+      ruleEngine: DetectionOnly
+      githubTeam: cloud-optimisation-and-accountability
 
   service:
     port: 80
