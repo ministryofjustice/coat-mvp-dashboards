@@ -28,8 +28,9 @@ from showback_figures import (
     top_accounts_by_spend,
     top_with_remainder,
 )
-from local_data_input import manual_file_upload
+from local_data_input import manual_file_upload, manual_coh_file_upload
 from render_html import render_footer, render_header
+from s3_data import load_coh_dataframe
 
 st.set_page_config(
     page_title=DASHBOARD_NAME,
@@ -55,13 +56,20 @@ st.caption(
 def load_hosting_csv(uploaded_file):
     return read_showback_csv(uploaded_file)
 
+@st.cache_data
+def load_coh_csv(uploaded_file):
+    return pd.read_csv(uploaded_file)
+
 df = pd.DataFrame()
+coh_df = pd.DataFrame()
+coh_status = False
 
 if APP_ENV != "local":
     redis_service = RedisReadService()
 
 
     with st.spinner("Loading your data..."):
+        # Attempt to load CUR data
         try:
             df = redis_service.run_query_to_df(ATHENA_DATABASE, ATHENA_QUERY)
         except CacheUnavailable as error:
@@ -76,6 +84,13 @@ if APP_ENV != "local":
             )
             st.stop()
 
+        # Attempt to download COH data
+        try:
+            coh_df = load_coh_dataframe()
+            coh_status = True
+        except Exception as e:
+            print("Failed to download COH data:", e)
+
     refreshed_at = datetime.fromtimestamp(
         redis_service.last_refreshed_at,
         timezone.utc,
@@ -86,6 +101,10 @@ if APP_ENV != "local":
         "Refreshed monthly."
     )
 else:
+    # manually upload COH data
+    coh_csv_file = manual_coh_file_upload()
+
+    # manually upload CUR data
     csv_file = manual_file_upload()
 
     try:
@@ -98,6 +117,16 @@ else:
     except ValueError as exc:
         st.error(f"Could not read the CSV: {exc}")
         st.stop()
+
+    # Load COH data if provided
+    if coh_csv_file:
+        try:
+            with st.spinner("Loading and validating the Cost Optimization Hub CSV..."):
+                coh_df = load_coh_csv(coh_csv_file)
+                coh_status = True
+        except Exception as exc:
+            st.warning(f"Could not load Cost Optimization Hub CSV: {exc}")
+            coh_status = False
 
 if df.empty:
     st.warning("The dataframs is empty.")
@@ -340,8 +369,8 @@ with ytd_column:
         st.caption(f"Incomplete history: {len(ytd) - len(ytd_missing)} of {len(ytd)} financial-year months available.")
 
 
-tab_ytd, tab_trend, tab_forecast, tab_tags, tab_account, tab_type = st.tabs(
-    ["Year-to-date", "Spend trend", "Forecast", "Tagging coverage", "By account / namespace", "By service type"]
+tab_ytd, tab_trend, tab_forecast, tab_tags, tab_account, tab_type, tab_cost_opt = st.tabs(
+    ["Year-to-date", "Spend trend", "Forecast", "Tagging coverage", "By account / namespace", "By service type", "Cost Optimisation"]
 )
 
 with tab_ytd:
@@ -541,5 +570,136 @@ with tab_type:
         "namespace-services",
     )
     st.caption("Mapping from AWS product name, as in showback_scope.html section 7. EC2 includes its storage volumes, NAT gateways and data transfer.")
+
+# -----------------------------
+# 7. Cost Optimisation
+# -----------------------------
+if coh_status:
+    with tab_cost_opt:
+        st.subheader("Individual Recommendations Drill-Down")
+        
+        st.markdown("Filter individual recommendations by Action Type, Resource Type, and Savings Category.")
+                
+        # Process the COH dataframe similar to coh_dashboard
+        numeric_columns = [
+            "estimatedMonthlySavings",
+            "estimatedMonthlyCost",
+            "estimatedSavingsPercentage",
+            "recommendationLookbackPeriodInDays",
+        ]
+        for col in numeric_columns:
+            if col in coh_df.columns:
+                coh_df[col] = pd.to_numeric(coh_df[col], errors="coerce")
+            
+        if "lastRefreshTimestamp" in coh_df.columns:
+            coh_df["lastRefreshTimestamp"] = pd.to_datetime(
+                coh_df["lastRefreshTimestamp"], errors="coerce", utc=True
+            )
+            
+        # Classify savings and add effort factor
+        if "estimatedMonthlySavings" in coh_df.columns:
+            coh_df["savingsValueCategory"] = coh_df["estimatedMonthlySavings"].apply(
+                lambda x: (
+                    ">=$1000/month" if x >= 1000 else
+                    ">=$500/month and <$1000/month" if x >= 500 else
+                    ">=$100/month and <$500/month" if x >= 100 else
+                    ">=$1/month and <$100/month" if x >= 1 else
+                    "<$1/month" if pd.notna(x) else "Unknown"
+                )
+            )
+            
+        if "estimatedMonthlySavings" in coh_df.columns:
+            coh_df["estimatedAnnualSavings"] = coh_df["estimatedMonthlySavings"].fillna(0) * 12
+            
+        if "implementationEffort" in coh_df.columns:
+            effort_factor_map = {"Low": 1, "Medium": 2, "High": 6, "VeryHigh": 10}
+            coh_df["effortFactor"] = coh_df["implementationEffort"].apply(
+                lambda x: effort_factor_map.get(str(x).strip(), 1) if pd.notna(x) else 1
+            )
+            
+        drill_df = coh_df.copy()
+            
+        # Create filter columns
+        filter_col1, filter_col2, filter_col3 = st.columns(3)
+            
+        with filter_col1:
+            available_actions = sorted([x for x in drill_df["actionType"].dropna().unique().tolist()]) if "actionType" in drill_df.columns else []
+            selected_action = st.selectbox(
+                "Filter by Action Type",
+                options=["All"] + available_actions,
+                key="drill_action_type",
+            )
+            
+        with filter_col2:
+            available_resources = sorted([x for x in drill_df["currentResourceType"].dropna().unique().tolist()]) if "currentResourceType" in drill_df.columns else []
+            selected_resource = st.selectbox(
+                "Filter by Resource Type",
+                options=["All"] + available_resources,
+                key="drill_resource_type",
+            )
+            
+        with filter_col3:
+            available_categories = sorted([x for x in drill_df["savingsValueCategory"].dropna().unique().tolist()]) if "savingsValueCategory" in drill_df.columns else []
+            selected_category = st.selectbox(
+                "Filter by Savings Category",
+                options=["All"] + available_categories,
+                key="drill_savings_category",
+            )
+            
+        # Apply filters
+        drill_display_df = drill_df.copy()
+            
+        if selected_action != "All":
+            drill_display_df = drill_display_df[drill_display_df["actionType"] == selected_action]
+            
+        if selected_resource != "All":
+            drill_display_df = drill_display_df[drill_display_df["currentResourceType"] == selected_resource]
+            
+        if selected_category != "All":
+            drill_display_df = drill_display_df[drill_display_df["savingsValueCategory"] == selected_category]
+            
+        # Sort by estimated monthly savings
+        if "estimatedMonthlySavings" in drill_display_df.columns:
+            drill_display_df = drill_display_df.sort_values("estimatedMonthlySavings", ascending=False)
+            
+        if not drill_display_df.empty:
+            preferred_columns = [
+                "estimatedMonthlySavings",
+                "estimatedAnnualSavings",
+                "savingsValueCategory",
+                "accountId",
+                "accountName",
+                "region",
+                "currentResourceType",
+                "recommendedResourceType",
+                "actionType",
+                "implementationEffort",
+                "effortFactor",
+                "estimatedMonthlyCost",
+                "estimatedSavingsPercentage",
+                "resourceId",
+                "currentResourceSummary",
+                "recommendedResourceSummary",
+                "restartNeeded",
+                "rollbackPossible",
+                "source",
+                "lastRefreshTimestamp",
+                "recommendationId",
+                "resourceArn",
+            ]
+                
+            display_columns = [c for c in preferred_columns if c in drill_display_df.columns]
+                
+            st.dataframe(
+                drill_display_df[display_columns],
+                use_container_width=True,
+                hide_index=True,
+            )
+                
+            st.markdown(f"**Showing {len(drill_display_df)} recommendations**")
+        else:
+            st.info("No recommendations match the selected filters.")
+else:
+    st.info("Cost Recommendations are currently unavailable.")
 
 render_footer()
