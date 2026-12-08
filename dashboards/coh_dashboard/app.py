@@ -115,7 +115,7 @@ def make_treemap(data, path, values, title):
 # Data input
 # -----------------------------
 
-if APP_ENV:
+if APP_ENV and APP_ENV != "local":
     try:
         report = load_coh_dataframe()
     except Exception as exc:
