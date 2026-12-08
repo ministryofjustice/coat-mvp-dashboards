@@ -617,95 +617,96 @@ def process_coh_df(coh_df):
     return drill_df
 
 if coh_status:
-    with tab_cost_opt:
-        st.subheader("Individual Recommendations Drill-Down")
+    # with tab_cost_opt:
+    #     st.subheader("Individual Recommendations Drill-Down")
         
-        st.markdown("Filter individual recommendations by Action Type, Resource Type, and Savings Category.")
+    #     st.markdown("Filter individual recommendations by Action Type, Resource Type, and Savings Category.")
 
-        # Process the COH dataframe
-        drill_df = process_coh_df(coh_df)
+    #     # Process the COH dataframe
+    #     drill_df = process_coh_df(coh_df)
 
-        with st.spinner("Creating your recommendations..."):
-            # Create filter columns
-            filter_col1, filter_col2, filter_col3 = st.columns(3)
+    #     with st.spinner("Creating your recommendations..."):
+    #         # Create filter columns
+    #         filter_col1, filter_col2, filter_col3 = st.columns(3)
                 
-            with filter_col1:
-                available_actions = sorted([x for x in drill_df["actionType"].dropna().unique().tolist()]) if "actionType" in drill_df.columns else []
-                selected_action = st.selectbox(
-                    "Filter by Action Type",
-                    options=["All"] + available_actions,
-                    key="drill_action_type",
-                )
+    #         with filter_col1:
+    #             available_actions = sorted([x for x in drill_df["actionType"].dropna().unique().tolist()]) if "actionType" in drill_df.columns else []
+    #             selected_action = st.selectbox(
+    #                 "Filter by Action Type",
+    #                 options=["All"] + available_actions,
+    #                 key="drill_action_type",
+    #             )
                 
-            with filter_col2:
-                available_resources = sorted([x for x in drill_df["currentResourceType"].dropna().unique().tolist()]) if "currentResourceType" in drill_df.columns else []
-                selected_resource = st.selectbox(
-                    "Filter by Resource Type",
-                    options=["All"] + available_resources,
-                    key="drill_resource_type",
-                )
+    #         with filter_col2:
+    #             available_resources = sorted([x for x in drill_df["currentResourceType"].dropna().unique().tolist()]) if "currentResourceType" in drill_df.columns else []
+    #             selected_resource = st.selectbox(
+    #                 "Filter by Resource Type",
+    #                 options=["All"] + available_resources,
+    #                 key="drill_resource_type",
+    #             )
                 
-            with filter_col3:
-                available_categories = sorted([x for x in drill_df["savingsValueCategory"].dropna().unique().tolist()]) if "savingsValueCategory" in drill_df.columns else []
-                selected_category = st.selectbox(
-                    "Filter by Savings Category",
-                    options=["All"] + available_categories,
-                    key="drill_savings_category",
-                )
+    #         with filter_col3:
+    #             available_categories = sorted([x for x in drill_df["savingsValueCategory"].dropna().unique().tolist()]) if "savingsValueCategory" in drill_df.columns else []
+    #             selected_category = st.selectbox(
+    #                 "Filter by Savings Category",
+    #                 options=["All"] + available_categories,
+    #                 key="drill_savings_category",
+    #             )
                 
-            # Apply filters
-            drill_display_df = drill_df.copy()
+    #         # Apply filters
+    #         drill_display_df = drill_df.copy()
                 
-            if selected_action != "All":
-                drill_display_df = drill_display_df[drill_display_df["actionType"] == selected_action]
+    #         if selected_action != "All":
+    #             drill_display_df = drill_display_df[drill_display_df["actionType"] == selected_action]
                 
-            if selected_resource != "All":
-                drill_display_df = drill_display_df[drill_display_df["currentResourceType"] == selected_resource]
+    #         if selected_resource != "All":
+    #             drill_display_df = drill_display_df[drill_display_df["currentResourceType"] == selected_resource]
                 
-            if selected_category != "All":
-                drill_display_df = drill_display_df[drill_display_df["savingsValueCategory"] == selected_category]
+    #         if selected_category != "All":
+    #             drill_display_df = drill_display_df[drill_display_df["savingsValueCategory"] == selected_category]
                 
-            # Sort by estimated monthly savings
-            if "estimatedMonthlySavings" in drill_display_df.columns:
-                drill_display_df = drill_display_df.sort_values("estimatedMonthlySavings", ascending=False)
+    #         # Sort by estimated monthly savings
+    #         if "estimatedMonthlySavings" in drill_display_df.columns:
+    #             drill_display_df = drill_display_df.sort_values("estimatedMonthlySavings", ascending=False)
                 
-            if not drill_display_df.empty:
-                preferred_columns = [
-                    "estimatedMonthlySavings",
-                    "estimatedAnnualSavings",
-                    "savingsValueCategory",
-                    "accountId",
-                    "accountName",
-                    "region",
-                    "currentResourceType",
-                    "recommendedResourceType",
-                    "actionType",
-                    "implementationEffort",
-                    "effortFactor",
-                    "estimatedMonthlyCost",
-                    "estimatedSavingsPercentage",
-                    "resourceId",
-                    "currentResourceSummary",
-                    "recommendedResourceSummary",
-                    "restartNeeded",
-                    "rollbackPossible",
-                    "source",
-                    "lastRefreshTimestamp",
-                    "recommendationId",
-                    "resourceArn",
-                ]
+    #         if not drill_display_df.empty:
+    #             preferred_columns = [
+    #                 "estimatedMonthlySavings",
+    #                 "estimatedAnnualSavings",
+    #                 "savingsValueCategory",
+    #                 "accountId",
+    #                 "accountName",
+    #                 "region",
+    #                 "currentResourceType",
+    #                 "recommendedResourceType",
+    #                 "actionType",
+    #                 "implementationEffort",
+    #                 "effortFactor",
+    #                 "estimatedMonthlyCost",
+    #                 "estimatedSavingsPercentage",
+    #                 "resourceId",
+    #                 "currentResourceSummary",
+    #                 "recommendedResourceSummary",
+    #                 "restartNeeded",
+    #                 "rollbackPossible",
+    #                 "source",
+    #                 "lastRefreshTimestamp",
+    #                 "recommendationId",
+    #                 "resourceArn",
+    #             ]
                     
-                display_columns = [c for c in preferred_columns if c in drill_display_df.columns]
+    #             display_columns = [c for c in preferred_columns if c in drill_display_df.columns]
                     
-                st.dataframe(
-                    drill_display_df[display_columns],
-                    use_container_width=True,
-                    hide_index=True,
-                )
+    #             st.dataframe(
+    #                 drill_display_df[display_columns],
+    #                 use_container_width=True,
+    #                 hide_index=True,
+    #             )
                     
-                st.markdown(f"**Showing {len(drill_display_df)} recommendations**")
-            else:
-                st.info("No recommendations match the selected filters.")
+    #             st.markdown(f"**Showing {len(drill_display_df)} recommendations**")
+            # else:
+            #     st.info("No recommendations match the selected filters.")
+    st.info("Reccs have been loaded into a df.")
 else:
     st.info("Cost Recommendations are currently unavailable.")
 
