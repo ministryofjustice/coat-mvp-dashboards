@@ -85,11 +85,11 @@ if APP_ENV != "local":
             st.stop()
 
         # Attempt to download COH data
-        try:
-            coh_df = load_coh_dataframe()
-            coh_status = True
-        except Exception as e:
-            print("Failed to download COH data:", e)
+        # try:
+        #     coh_df = load_coh_dataframe()
+        #     coh_status = True
+        # except Exception as e:
+        #     print("Failed to download COH data:", e)
 
     refreshed_at = datetime.fromtimestamp(
         redis_service.last_refreshed_at,
@@ -574,6 +574,7 @@ with tab_type:
 # -----------------------------
 # 7. Cost Optimisation
 # -----------------------------
+    
 def process_coh_df(coh_df):
     # Process the COH dataframe similar to coh_dashboard
     numeric_columns = [
@@ -704,8 +705,8 @@ if coh_status:
     #             )
                     
     #             st.markdown(f"**Showing {len(drill_display_df)} recommendations**")
-            # else:
-            #     st.info("No recommendations match the selected filters.")
+    #         else:
+    #             st.info("No recommendations match the selected filters.")
     st.info("Reccs have been loaded into a df.")
 else:
     st.info("Cost Recommendations are currently unavailable.")
