@@ -88,6 +88,9 @@ if APP_ENV != "local":
         try:
             coh_df = load_coh_dataframe()
             coh_status = True
+
+            print(coh_df.head(10))
+            print(coh_df.columns)
         except Exception as e:
             print("Failed to download COH data:", e)
 
@@ -369,8 +372,8 @@ with ytd_column:
         st.caption(f"Incomplete history: {len(ytd) - len(ytd_missing)} of {len(ytd)} financial-year months available.")
 
 
-tab_ytd, tab_trend, tab_forecast, tab_tags, tab_account, tab_type, tab_cost_opt = st.tabs(
-    ["Year-to-date", "Spend trend", "Forecast", "Tagging coverage", "By account / namespace", "By service type", "Cost Optimisation"]
+tab_ytd, tab_trend, tab_forecast, tab_tags, tab_account, tab_cost_opt, tab_type = st.tabs(
+    ["Year-to-date", "Spend trend", "Forecast", "Tagging coverage", "By account / namespace", "Cost Optimisation", "By service type"]
 )
 
 with tab_ytd:
