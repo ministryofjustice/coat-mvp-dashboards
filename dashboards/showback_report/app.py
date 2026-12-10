@@ -372,8 +372,8 @@ with ytd_column:
         st.caption(f"Incomplete history: {len(ytd) - len(ytd_missing)} of {len(ytd)} financial-year months available.")
 
 
-tab_ytd, tab_trend, tab_forecast, tab_tags, tab_account, tab_cost_opt, tab_type = st.tabs(
-    ["Year-to-date", "Spend trend", "Forecast", "Tagging coverage", "By account / namespace", "Cost Optimisation", "By service type"]
+tab_ytd, tab_trend, tab_forecast, tab_cost_opt, tab_tags, tab_account, tab_type = st.tabs(
+    ["Year-to-date", "Spend trend", "Forecast", "Cost Optimisation", "Tagging coverage", "By account / namespace", "By service type"]
 )
 
 with tab_ytd:
@@ -437,72 +437,6 @@ with tab_forecast:
     st.info(
         "Forecast data is not available in the current Athena table. This section will populate once a forecast data source "
         "and an agreed forecasting method are connected. Additional actual-spend history alone does not provide a forecast."
-    )
-
-# -----------------------------
-# 5. Tagging coverage
-# -----------------------------
-with tab_tags:
-    st.info(
-        "Service Area via the AWS rule (cost category) is 100% by definition: every row here is assigned "
-        "a Service Area cost category. The dials show the share of cost that also carries each mandatory tag."
-    )
-    coverage = tagging_coverage(view)
-    if coverage["pct_tagged"].notna().any():
-        coverage_dials(
-            coverage,
-            f"Tagging coverage for {month}, filtered to {business_unit}. "
-            "The table below contains the percentages and cost amounts.",
-        )
-    else:
-        st.info("Tagging coverage is unavailable: the selected rows have no non-zero taggable usage cost. It will populate when taggable usage-cost data is available in the Athena table.")
-    report_table(
-        coverage,
-        f"Tagging coverage for {month}, {business_unit}: tagged and taggable usage cost in USD, and coverage percentage.",
-        "tagging-coverage",
-    )
-    st.caption("Usage lines, unblended cost. Products that never carry tags are left out, as in the model.")
-    st.info(
-        "Resource-count tagging compliance is not available: resource counts and tag-validation results have not been supplied. "
-        "The current measure is cost-weighted tag coverage, not the percentage of resources correctly tagged. "
-        "Resource compliance can populate once those inputs are connected."
-    )
-
-# -----------------------------
-# 6. By account / namespace
-# -----------------------------
-with tab_account:
-    st.info(
-        "**Account:** The cloud account where a team runs and manages its cloud resources. "
-        "It contains the applications, data, and services owned by a team.\n\n"
-        "**Namespace:** A namespace represents a specific service or application within the "
-        "MOJ Cloud Platform, allowing usage, costs, and resources to be tracked and managed independently.\n\n"
-        "**Note:** Spend related to namespaces are related to Cloud Platform in the list of accounts."
-    )
-    by_account = spend_by_account(view)
-    account_totals = (
-        by_account.groupby("account_name", as_index=False)["spend_usd"]
-        .sum()
-        .sort_values("spend_usd", ascending=False)
-    )
-    top_accounts = top_with_remainder(account_totals, "account_name", 16, "Other accounts")
-    st.subheader("Spend by account")
-    bar_chart(
-        top_accounts, "account_name", "spend_usd", "Spend (USD)", money,
-        f"Bar chart of spend by account for {month}, filtered to {business_unit}, highest first: "
-        + "; ".join(f"{row.account_name} {money(row.spend_usd)}" for row in top_accounts.itertuples()) + ".",
-    )
-    st.subheader("All accounts")
-    report_table(
-        by_account,
-        f"All accounts by business unit for {month}, {business_unit}: USD and share of total spend.",
-        "accounts",
-    )
-    st.subheader("Namespaces (user_namespace tag)")
-    report_table(
-        spend_by_namespace(view),
-        f"Namespace spending for {month}, {business_unit}: USD and share of total spend.",
-        "namespaces",
     )
 
 # -----------------------------
@@ -642,6 +576,72 @@ if coh_status:
             st.info("No recommendations match the selected filters.")
 else:
     st.info("Cost Recommendations are currently unavailable.")
+
+# -----------------------------
+# 5. Tagging coverage
+# -----------------------------
+with tab_tags:
+    st.info(
+        "Service Area via the AWS rule (cost category) is 100% by definition: every row here is assigned "
+        "a Service Area cost category. The dials show the share of cost that also carries each mandatory tag."
+    )
+    coverage = tagging_coverage(view)
+    if coverage["pct_tagged"].notna().any():
+        coverage_dials(
+            coverage,
+            f"Tagging coverage for {month}, filtered to {business_unit}. "
+            "The table below contains the percentages and cost amounts.",
+        )
+    else:
+        st.info("Tagging coverage is unavailable: the selected rows have no non-zero taggable usage cost. It will populate when taggable usage-cost data is available in the Athena table.")
+    report_table(
+        coverage,
+        f"Tagging coverage for {month}, {business_unit}: tagged and taggable usage cost in USD, and coverage percentage.",
+        "tagging-coverage",
+    )
+    st.caption("Usage lines, unblended cost. Products that never carry tags are left out, as in the model.")
+    st.info(
+        "Resource-count tagging compliance is not available: resource counts and tag-validation results have not been supplied. "
+        "The current measure is cost-weighted tag coverage, not the percentage of resources correctly tagged. "
+        "Resource compliance can populate once those inputs are connected."
+    )
+
+# -----------------------------
+# 6. By account / namespace
+# -----------------------------
+with tab_account:
+    st.info(
+        "**Account:** The cloud account where a team runs and manages its cloud resources. "
+        "It contains the applications, data, and services owned by a team.\n\n"
+        "**Namespace:** A namespace represents a specific service or application within the "
+        "MOJ Cloud Platform, allowing usage, costs, and resources to be tracked and managed independently.\n\n"
+        "**Note:** Spend related to namespaces are related to Cloud Platform in the list of accounts."
+    )
+    by_account = spend_by_account(view)
+    account_totals = (
+        by_account.groupby("account_name", as_index=False)["spend_usd"]
+        .sum()
+        .sort_values("spend_usd", ascending=False)
+    )
+    top_accounts = top_with_remainder(account_totals, "account_name", 16, "Other accounts")
+    st.subheader("Spend by account")
+    bar_chart(
+        top_accounts, "account_name", "spend_usd", "Spend (USD)", money,
+        f"Bar chart of spend by account for {month}, filtered to {business_unit}, highest first: "
+        + "; ".join(f"{row.account_name} {money(row.spend_usd)}" for row in top_accounts.itertuples()) + ".",
+    )
+    st.subheader("All accounts")
+    report_table(
+        by_account,
+        f"All accounts by business unit for {month}, {business_unit}: USD and share of total spend.",
+        "accounts",
+    )
+    st.subheader("Namespaces (user_namespace tag)")
+    report_table(
+        spend_by_namespace(view),
+        f"Namespace spending for {month}, {business_unit}: USD and share of total spend.",
+        "namespaces",
+    )
 
 # -----------------------------
 # 7. By service type
