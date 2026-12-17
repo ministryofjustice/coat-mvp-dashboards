@@ -675,6 +675,7 @@ with tab_type:
         f"Service category spending for {month}, {business_unit}: USD and share of total spend.",
         "service-types",
     )
+
     st.subheader("Per account")
     if selected_accounts:
         shown_accounts = top_accounts_by_spend(view)
@@ -686,37 +687,39 @@ with tab_type:
             "Select accounts in the sidebar to see specific ones. "
             "The bar next to each service type is its share of the account's spend."
         )
-    account_categories = spend_by_account_service_type(view)
-    account_services = spend_by_account_aws_service(view)
-    for account in shown_accounts:
-        st.markdown(f"#### {account}")
-        services = account_services[account_services["account_name"] == account]
-        for category in account_categories[account_categories["account_name"] == account].itertuples():
-            category_services = services[services["service_type"] == category.service_type]
-            count = len(category_services)
-            label_column, spend_column, share_column = st.columns([3, 1, 3], vertical_alignment="center")
-            label_column.markdown(f"**{category.service_type}** ({count} service{'' if count == 1 else 's'})")
-            spend_column.markdown(f"${category.spend_usd:,.2f}")
-            if 0 <= category.pct_of_account <= 100:
-                share_column.progress(category.pct_of_account / 100, text=pct(category.pct_of_account))
-            elif pd.isna(category.pct_of_account):
-                share_column.markdown("Share not available")
-            else:
-                share_column.markdown(pct(category.pct_of_account))
-            report_table(
-                category_services[["product_name", "spend_usd", "pct_of_category"]],
-                f"AWS services in the {category.service_type} service type for account {account}, {month}: USD and share of the service type's spend.",
-                f"account-services-{account}-{category.service_type}",
-                ACCOUNT_SERVICE_COLUMNS,
-            )
-    st.subheader("Per namespace")
-    if view["tag_namespace"].str.strip().str.lower().isin(["", "untagged"]).any():
-        st.info("Some rows have no namespace attribution. Their costs remain in the untagged group and will be attributed when namespace tags are supplied in the Athena table.")
-    report_table(
-        spend_by_namespace_service_type(view),
-        f"Service breakdown for all namespaces in the current selection, {month}, {business_unit}: USD and share of each namespace's spend across the selected accounts.",
-        "namespace-services",
-    )
-    st.caption("Mapping from AWS product name, as in showback_scope.html section 7. EC2 includes its storage volumes, NAT gateways and data transfer.")
+
+    with st.spinner("Loading your data..."):
+        account_categories = spend_by_account_service_type(view)
+        account_services = spend_by_account_aws_service(view)
+        for account in shown_accounts:
+            st.markdown(f"#### {account}")
+            services = account_services[account_services["account_name"] == account]
+            for category in account_categories[account_categories["account_name"] == account].itertuples():
+                category_services = services[services["service_type"] == category.service_type]
+                count = len(category_services)
+                label_column, spend_column, share_column = st.columns([3, 1, 3], vertical_alignment="center")
+                label_column.markdown(f"**{category.service_type}** ({count} service{'' if count == 1 else 's'})")
+                spend_column.markdown(f"${category.spend_usd:,.2f}")
+                if 0 <= category.pct_of_account <= 100:
+                    share_column.progress(category.pct_of_account / 100, text=pct(category.pct_of_account))
+                elif pd.isna(category.pct_of_account):
+                    share_column.markdown("Share not available")
+                else:
+                    share_column.markdown(pct(category.pct_of_account))
+                report_table(
+                    category_services[["product_name", "spend_usd", "pct_of_category"]],
+                    f"AWS services in the {category.service_type} service type for account {account}, {month}: USD and share of the service type's spend.",
+                    f"account-services-{account}-{category.service_type}",
+                    ACCOUNT_SERVICE_COLUMNS,
+                )
+        st.subheader("Per namespace")
+        if view["tag_namespace"].str.strip().str.lower().isin(["", "untagged"]).any():
+            st.info("Some rows have no namespace attribution. Their costs remain in the untagged group and will be attributed when namespace tags are supplied in the Athena table.")
+        report_table(
+            spend_by_namespace_service_type(view),
+            f"Service breakdown for all namespaces in the current selection, {month}, {business_unit}: USD and share of each namespace's spend across the selected accounts.",
+            "namespace-services",
+        )
+        st.caption("Mapping from AWS product name, as in showback_scope.html section 7. EC2 includes its storage volumes, NAT gateways and data transfer.")
 
 render_footer()
