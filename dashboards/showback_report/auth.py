@@ -5,6 +5,20 @@ import streamlit as st
 from config import APP_ENV, AUTH_DISABLED, DASHBOARD_NAME
 from render_html import render_footer
 
+def render_login_view() -> None:
+    st.title(DASHBOARD_NAME)
+    st.info("Please sign in with your MoJ account to continue.")
+
+    if st.button(
+        "Sign in with Microsoft",
+        type="primary",
+        key="entra_login",
+    ):
+        st.login("microsoft")
+
+    render_footer()
+    st.stop()
+
 
 def require_entra_login() -> None:
     if AUTH_DISABLED:
@@ -14,24 +28,8 @@ def require_entra_login() -> None:
             )
         return
 
-    if not st.user.is_logged_in:
-        st.title(DASHBOARD_NAME)
-        st.info("Please sign in with your MoJ account to continue.")
-
-        if st.button(
-            "Sign in with Microsoft",
-            type="primary",
-            key="entra_login",
-        ):
-            st.login("microsoft")
-
-        render_footer()
-        st.stop()
-
-    # Streamlit's identity cookie can outlive the Entra ID token.
-    if st.user["exp"] <= time.time():
-        st.logout()
-        st.stop()
+    if (not st.user.is_logged_in) or (st.user["exp"] <= time.time()):
+        render_login_view()
 
     display_name = (
         st.user.get("name")
